@@ -1,0 +1,4 @@
+# Pass explicitly with -var-file=terraform.tfvars.example or make a private copy.
+stack_name = "cs554-dev"
+host_port  = 18083
+api_image  = "cs454-project3-api:1.0"
