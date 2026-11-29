@@ -198,16 +198,11 @@ also removes the Redis volume because the volume is part of the configuration.
 
 ## Corresponding cloud services
 
+Here's where each part of the Docker setup would go on AWS or Azure.
+
 | Local concept | AWS example | Azure example |
 | --- | --- | --- |
-| API and Redis container workloads | Amazon ECS services on AWS Fargate | Azure Container Apps in one environment |
-| Private network and service discovery | VPC private subnets, security groups, and AWS Cloud Map | VNet-integrated Container Apps environment with internal Redis TCP ingress |
-| Persistent Redis data | Amazon EFS volume mounted at `/data` | Azure Files volume mounted at `/data` |
-| Client-facing HTTP endpoint | Application Load Balancer routes to the API service | Container Apps external HTTPS ingress routes to the API |
-
-These examples use one Redis instance. In either setup, the API would receive
-client requests, while Redis would stay on the private network and write its
-append-only data to the volume mounted at `/data`. [AWS ECS load balancing](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-load-balancing.html) ·
-[AWS ECS storage](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/efs-volumes.html) ·
-[Azure Container Apps ingress](https://learn.microsoft.com/azure/container-apps/ingress-overview) ·
-[Azure Container Apps storage](https://learn.microsoft.com/azure/container-apps/storage-mounts)
+| API and Redis containers | Amazon ECS on Fargate | Azure Container Apps |
+| Private network | VPC private subnets, security groups, and AWS Cloud Map | VNet with internal TCP access to Redis |
+| Redis data | [Amazon EFS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/efs-volumes.html) mounted at `/data` | [Azure Files](https://learn.microsoft.com/azure/container-apps/storage-mounts) mounted at `/data` |
+| Public API endpoint | [Application Load Balancer](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-load-balancing.html) | [External HTTPS ingress](https://learn.microsoft.com/azure/container-apps/ingress-overview) |
