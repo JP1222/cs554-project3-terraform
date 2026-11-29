@@ -1,0 +1,153 @@
+
+$ terraform workspace select dev
+Expected baseline: no changes.
+
+$ terraform plan -input=false -no-color -detailed-exitcode -var-file=environments/dev.tfvars.example -var=host_port=18084
+module.redis.docker_volume.data: Refreshing state... [id=cs554-dev-redis-data]
+module.redis.docker_image.redis: Refreshing state... [id=sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952redis:7.4.2-alpine]
+docker_network.private: Refreshing state... [id=450a99e53c5498b58755d919550ac50bc94f086a82182b18042777e74cf2e856]
+docker_image.api: Refreshing state... [id=sha256:ad84a4b4182b9233550542c02772e47f4388584e96f7e02f81ce412d3a1af7b2cs454-project3-api:1.0]
+module.redis.docker_container.redis: Refreshing state... [id=487633e26d26c025b6012d39b298fe335d395e6684eb23812488709e0494ce90]
+docker_container.api: Refreshing state... [id=b4adf54b489dbb5efd5ede7b8cd2b751fd6de5018edf42c135939c90fcd6d463]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+Drift: remove only the disposable dev API container outside Terraform.
+
+$ docker rm -f cs554-dev-api
+cs554-dev-api
+
+$ terraform state list
+docker_container.api
+docker_image.api
+docker_network.private
+module.redis.docker_container.redis
+module.redis.docker_image.redis
+module.redis.docker_volume.data
+
+$ curl --fail --silent --show-error --noproxy \* --max-time 3 http://127.0.0.1:18084/
+curl: (7) Failed to connect to 127.0.0.1 port 18084 after 0 ms: Couldn't connect to server
+Expected reconciliation: create one API container; leave Redis intact.
+
+$ terraform plan -input=false -no-color -out=/tmp/tmp.wl4iTeRSIo/api-change.tfplan -var-file=environments/dev.tfvars.example -var=host_port=18084
+module.redis.docker_volume.data: Refreshing state... [id=cs554-dev-redis-data]
+module.redis.docker_image.redis: Refreshing state... [id=sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952redis:7.4.2-alpine]
+docker_image.api: Refreshing state... [id=sha256:ad84a4b4182b9233550542c02772e47f4388584e96f7e02f81ce412d3a1af7b2cs454-project3-api:1.0]
+docker_network.private: Refreshing state... [id=450a99e53c5498b58755d919550ac50bc94f086a82182b18042777e74cf2e856]
+module.redis.docker_container.redis: Refreshing state... [id=487633e26d26c025b6012d39b298fe335d395e6684eb23812488709e0494ce90]
+docker_container.api: Refreshing state... [id=b4adf54b489dbb5efd5ede7b8cd2b751fd6de5018edf42c135939c90fcd6d463]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # docker_container.api will be created
+  + resource "docker_container" "api" {
+      + attach                                      = false
+      + bridge                                      = (known after apply)
+      + command                                     = (known after apply)
+      + container_logs                              = (known after apply)
+      + container_read_refresh_timeout_milliseconds = 15000
+      + entrypoint                                  = (known after apply)
+      + env                                         = [
+          + "REDIS_HOST=cs554-dev-redis",
+          + "REDIS_PORT=6379",
+          + "SERVICE_NAME=cs554-dev-api",
+        ]
+      + exit_code                                   = (known after apply)
+      + hostname                                    = (known after apply)
+      + id                                          = (known after apply)
+      + image                                       = "sha256:ad84a4b4182b9233550542c02772e47f4388584e96f7e02f81ce412d3a1af7b2"
+      + init                                        = (known after apply)
+      + ipc_mode                                    = (known after apply)
+      + log_driver                                  = (known after apply)
+      + logs                                        = false
+      + memory_reservation                          = 0
+      + must_run                                    = true
+      + name                                        = "cs554-dev-api"
+      + network_data                                = (known after apply)
+      + network_mode                                = "bridge"
+      + platform                                    = (known after apply)
+      + read_only                                   = false
+      + remove_volumes                              = true
+      + restart                                     = "no"
+      + rm                                          = false
+      + runtime                                     = (known after apply)
+      + security_opts                               = (known after apply)
+      + shm_size                                    = (known after apply)
+      + start                                       = true
+      + stdin_open                                  = false
+      + stop_signal                                 = (known after apply)
+      + stop_timeout                                = (known after apply)
+      + tty                                         = false
+      + wait                                        = false
+      + wait_timeout                                = 60
+
+      + healthcheck (known after apply)
+
+      + labels (known after apply)
+
+      + networks_advanced {
+          + aliases        = []
+          + driver_opts    = []
+          + link_local_ips = []
+          + name           = "cs554-dev-private"
+            # (3 unchanged attributes hidden)
+        }
+
+      + ports {
+          + external = 18084
+          + internal = 3000
+          + ip       = "127.0.0.1"
+          + protocol = "tcp"
+        }
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+Observed resource changes: {'docker_container.api': ['create']}
+
+$ terraform apply -input=false -no-color /tmp/tmp.wl4iTeRSIo/api-change.tfplan
+docker_container.api: Creating...
+docker_container.api: Creation complete after 0s [id=6d3e19aff345d82e0f002bddd51a26b8fd9512a37bc2c2718933eef6726f1716]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+api_container = "cs554-dev-api"
+api_url = "http://127.0.0.1:18084"
+redis_container = "cs554-dev-redis"
+redis_volume = "cs554-dev-redis-data"
+
+$ curl --fail --silent --show-error --noproxy \* --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 --output /tmp/tmp.wl4iTeRSIo/after-drift.json http://127.0.0.1:18084/
+{
+  "service": "cs554-dev-api",
+  "hostname": "6d3e19aff345",
+  "pid": 1,
+  "localCount": 1,
+  "redisCount": 6,
+  "redisHost": "cs554-dev-redis",
+  "redisError": null,
+  "path": "/",
+  "timestamp": "2026-11-29T00:47:46.323Z"
+}
+
+$ python3 - /tmp/tmp.wl4iTeRSIo/after-drift.json
+HTTP request successfully incremented the Redis counter.
+
+$ terraform plan -input=false -no-color -detailed-exitcode -var-file=environments/dev.tfvars.example -var=host_port=18084
+module.redis.docker_volume.data: Refreshing state... [id=cs554-dev-redis-data]
+docker_network.private: Refreshing state... [id=450a99e53c5498b58755d919550ac50bc94f086a82182b18042777e74cf2e856]
+module.redis.docker_image.redis: Refreshing state... [id=sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952redis:7.4.2-alpine]
+docker_image.api: Refreshing state... [id=sha256:ad84a4b4182b9233550542c02772e47f4388584e96f7e02f81ce412d3a1af7b2cs454-project3-api:1.0]
+module.redis.docker_container.redis: Refreshing state... [id=487633e26d26c025b6012d39b298fe335d395e6684eb23812488709e0494ce90]
+docker_container.api: Refreshing state... [id=6d3e19aff345d82e0f002bddd51a26b8fd9512a37bc2c2718933eef6726f1716]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.

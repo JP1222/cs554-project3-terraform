@@ -7,6 +7,20 @@ The HTTP API publishes only a loopback port. Redis uses a private network
 address and a named volume. See the [architecture diagram](docs/architecture.md)
 and the [evidence index](evidence/README.md).
 
+## Results from the Oracle run
+
+The verification ran on an Ubuntu 24.04 ARM64 VM in Oracle Cloud. Terraform and
+Docker both ran on that VM. The tools were Terraform 1.10.5, Docker CLI and
+Engine 29.1.2, Docker provider 4.6.0, curl 8.5.0, and Python 3.12.3.
+
+| Check | Result |
+| --- | --- |
+| Dev deploy | Terraform created six resources. Two HTTP requests returned Redis counts of 1 and 2. |
+| Port change | Moving from 18083 to 18084 replaced only the API. The old port refused connections. |
+| API replacement | The API's local count went from 2 to 1. Redis went from 4 to 5, and the Redis container and volume stayed in place. |
+| Drift | After manual API removal, the plan added one container. After apply, the API responded and the next plan showed no changes. |
+| Teardown and test | Dev was destroyed before test started on 18085. Each destroy removed six Terraform-managed resources and left an empty state. |
+
 ## Prerequisites
 
 - A running Docker Engine or Docker Desktop with a local Unix socket and

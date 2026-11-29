@@ -1,0 +1,291 @@
+
+$ terraform workspace select dev
+[31m
+Workspace "dev" doesn't exist.
+
+You can create this workspace with the "new" subcommand 
+or include the "-or-create" flag with the "select" subcommand.[0m[0m
+
+$ terraform workspace new dev
+[0m[32m[1mCreated and switched to workspace "dev"![0m[32m
+
+You're now on a new, empty workspace. Workspaces isolate their state,
+so if you run "terraform plan" Terraform will not see any existing state
+for this configuration.[0m
+
+$ terraform state list
+This workspace has no state file yet.
+
+$ docker ps -a --filter name=\^cs554-dev-\(api\|redis\)\$ --format \{\{.Names\}\}
+
+$ docker network ls --filter name=\^cs554-dev-private\$ --format \{\{.Name\}\}
+
+$ docker volume ls --filter name=\^cs554-dev-redis-data\$ --format \{\{.Name\}\}
+Verified that both containers, the private network, and the Redis volume are absent.
+
+$ terraform plan -input=false -no-color -out=/tmp/tmp.wl4iTeRSIo/next.tfplan -var-file=environments/dev.tfvars.example
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # docker_container.api will be created
+  + resource "docker_container" "api" {
+      + attach                                      = false
+      + bridge                                      = (known after apply)
+      + command                                     = (known after apply)
+      + container_logs                              = (known after apply)
+      + container_read_refresh_timeout_milliseconds = 15000
+      + entrypoint                                  = (known after apply)
+      + env                                         = [
+          + "REDIS_HOST=cs554-dev-redis",
+          + "REDIS_PORT=6379",
+          + "SERVICE_NAME=cs554-dev-api",
+        ]
+      + exit_code                                   = (known after apply)
+      + hostname                                    = (known after apply)
+      + id                                          = (known after apply)
+      + image                                       = (known after apply)
+      + init                                        = (known after apply)
+      + ipc_mode                                    = (known after apply)
+      + log_driver                                  = (known after apply)
+      + logs                                        = false
+      + memory_reservation                          = 0
+      + must_run                                    = true
+      + name                                        = "cs554-dev-api"
+      + network_data                                = (known after apply)
+      + network_mode                                = "bridge"
+      + platform                                    = (known after apply)
+      + read_only                                   = false
+      + remove_volumes                              = true
+      + restart                                     = "no"
+      + rm                                          = false
+      + runtime                                     = (known after apply)
+      + security_opts                               = (known after apply)
+      + shm_size                                    = (known after apply)
+      + start                                       = true
+      + stdin_open                                  = false
+      + stop_signal                                 = (known after apply)
+      + stop_timeout                                = (known after apply)
+      + tty                                         = false
+      + wait                                        = false
+      + wait_timeout                                = 60
+
+      + healthcheck (known after apply)
+
+      + labels (known after apply)
+
+      + networks_advanced {
+          + aliases        = []
+          + driver_opts    = []
+          + link_local_ips = []
+          + name           = "cs554-dev-private"
+            # (3 unchanged attributes hidden)
+        }
+
+      + ports {
+          + external = 18083
+          + internal = 3000
+          + ip       = "127.0.0.1"
+          + protocol = "tcp"
+        }
+    }
+
+  # docker_image.api will be created
+  + resource "docker_image" "api" {
+      + id           = (known after apply)
+      + image_id     = (known after apply)
+      + keep_locally = true
+      + name         = "cs454-project3-api:1.0"
+      + repo_digest  = (known after apply)
+    }
+
+  # docker_network.private will be created
+  + resource "docker_network" "private" {
+      + driver      = "bridge"
+      + id          = (known after apply)
+      + internal    = (known after apply)
+      + ipam_driver = "default"
+      + name        = "cs554-dev-private"
+      + options     = (known after apply)
+      + scope       = (known after apply)
+
+      + ipam_config (known after apply)
+    }
+
+  # module.redis.docker_container.redis will be created
+  + resource "docker_container" "redis" {
+      + attach                                      = false
+      + bridge                                      = (known after apply)
+      + command                                     = [
+          + "redis-server",
+          + "--appendonly",
+          + "yes",
+        ]
+      + container_logs                              = (known after apply)
+      + container_read_refresh_timeout_milliseconds = 15000
+      + entrypoint                                  = (known after apply)
+      + env                                         = (known after apply)
+      + exit_code                                   = (known after apply)
+      + hostname                                    = (known after apply)
+      + id                                          = (known after apply)
+      + image                                       = (known after apply)
+      + init                                        = (known after apply)
+      + ipc_mode                                    = (known after apply)
+      + log_driver                                  = (known after apply)
+      + logs                                        = false
+      + memory_reservation                          = 0
+      + must_run                                    = true
+      + name                                        = "cs554-dev-redis"
+      + network_data                                = (known after apply)
+      + network_mode                                = "bridge"
+      + platform                                    = (known after apply)
+      + read_only                                   = false
+      + remove_volumes                              = true
+      + restart                                     = "no"
+      + rm                                          = false
+      + runtime                                     = (known after apply)
+      + security_opts                               = (known after apply)
+      + shm_size                                    = (known after apply)
+      + start                                       = true
+      + stdin_open                                  = false
+      + stop_signal                                 = (known after apply)
+      + stop_timeout                                = (known after apply)
+      + tty                                         = false
+      + wait                                        = true
+      + wait_timeout                                = 30
+
+      + healthcheck {
+          + interval       = "1s"
+          + retries        = 20
+          + start_interval = "0s"
+          + start_period   = "1s"
+          + test           = [
+              + "CMD",
+              + "redis-cli",
+              + "ping",
+            ]
+          + timeout        = "2s"
+        }
+
+      + labels (known after apply)
+
+      + networks_advanced {
+          + aliases        = []
+          + driver_opts    = []
+          + link_local_ips = []
+          + name           = "cs554-dev-private"
+            # (3 unchanged attributes hidden)
+        }
+
+      + volumes {
+          + container_path  = "/data"
+          + volume_name     = "cs554-dev-redis-data"
+            # (3 unchanged attributes hidden)
+        }
+    }
+
+  # module.redis.docker_image.redis will be created
+  + resource "docker_image" "redis" {
+      + id           = (known after apply)
+      + image_id     = (known after apply)
+      + keep_locally = true
+      + name         = "redis:7.4.2-alpine"
+      + repo_digest  = (known after apply)
+    }
+
+  # module.redis.docker_volume.data will be created
+  + resource "docker_volume" "data" {
+      + driver     = (known after apply)
+      + id         = (known after apply)
+      + mountpoint = (known after apply)
+      + name       = "cs554-dev-redis-data"
+    }
+
+Plan: 6 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + api_container   = "cs554-dev-api"
+  + api_url         = "http://127.0.0.1:18083"
+  + redis_container = "cs554-dev-redis"
+  + redis_volume    = "cs554-dev-redis-data"
+
+$ terraform apply -input=false -no-color /tmp/tmp.wl4iTeRSIo/next.tfplan
+docker_network.private: Creating...
+module.redis.docker_volume.data: Creating...
+module.redis.docker_image.redis: Creating...
+docker_image.api: Creating...
+module.redis.docker_volume.data: Creation complete after 0s [id=cs554-dev-redis-data]
+docker_image.api: Creation complete after 0s [id=sha256:ad84a4b4182b9233550542c02772e47f4388584e96f7e02f81ce412d3a1af7b2cs454-project3-api:1.0]
+docker_network.private: Creation complete after 2s [id=450a99e53c5498b58755d919550ac50bc94f086a82182b18042777e74cf2e856]
+module.redis.docker_image.redis: Creation complete after 2s [id=sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952redis:7.4.2-alpine]
+module.redis.docker_container.redis: Creating...
+module.redis.docker_container.redis: Creation complete after 7s [id=487633e26d26c025b6012d39b298fe335d395e6684eb23812488709e0494ce90]
+docker_container.api: Creating...
+docker_container.api: Creation complete after 1s [id=dd6499b27bdd8eb2099e1a4cdf14e7bbd017b48be8a6e48c6a1bb224f53fe7e0]
+
+Apply complete! Resources: 6 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+api_container = "cs554-dev-api"
+api_url = "http://127.0.0.1:18083"
+redis_container = "cs554-dev-redis"
+redis_volume = "cs554-dev-redis-data"
+
+$ terraform output -no-color
+api_container = "cs554-dev-api"
+api_url = "http://127.0.0.1:18083"
+redis_container = "cs554-dev-redis"
+redis_volume = "cs554-dev-redis-data"
+
+$ terraform state list
+docker_container.api
+docker_image.api
+docker_network.private
+module.redis.docker_container.redis
+module.redis.docker_image.redis
+module.redis.docker_volume.data
+
+$ docker network inspect --format \{\{.Driver\}\}\ \{\{range\ .Containers\}\}\{\{.Name\}\}\ \{\{end\}\} cs554-dev-private
+bridge cs554-dev-redis cs554-dev-api 
+
+$ curl --fail --silent --show-error --noproxy \* --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 --output /tmp/tmp.wl4iTeRSIo/dev-first.json http://127.0.0.1:18083/
+{
+  "service": "cs554-dev-api",
+  "hostname": "dd6499b27bdd",
+  "pid": 1,
+  "localCount": 1,
+  "redisCount": 1,
+  "redisHost": "cs554-dev-redis",
+  "redisError": null,
+  "path": "/",
+  "timestamp": "2026-11-29T00:47:31.090Z"
+}
+
+$ curl --fail --silent --show-error --noproxy \* --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 --output /tmp/tmp.wl4iTeRSIo/dev-second.json http://127.0.0.1:18083/
+{
+  "service": "cs554-dev-api",
+  "hostname": "dd6499b27bdd",
+  "pid": 1,
+  "localCount": 2,
+  "redisCount": 2,
+  "redisHost": "cs554-dev-redis",
+  "redisError": null,
+  "path": "/",
+  "timestamp": "2026-11-29T00:47:31.108Z"
+}
+
+$ python3 - /tmp/tmp.wl4iTeRSIo/dev-first.json /tmp/tmp.wl4iTeRSIo/dev-second.json consecutive
+Counter and container assertions passed.
+
+$ docker exec cs554-dev-redis redis-cli GET requests
+2
+
+$ docker inspect --format \{\{range\ .Mounts\}\}\{\{.Name\}\}\ -\>\ \{\{.Destination\}\}\{\{println\}\}\{\{end\}\} cs554-dev-redis
+cs554-dev-redis-data -> /data
+
+
+$ docker port cs554-dev-redis

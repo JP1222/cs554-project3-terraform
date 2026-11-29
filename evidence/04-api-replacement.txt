@@ -1,0 +1,154 @@
+
+$ terraform workspace select dev
+
+$ curl --fail --silent --show-error --noproxy \* --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 --output /tmp/tmp.wl4iTeRSIo/before-replace.json http://127.0.0.1:18084/
+{
+  "service": "cs554-dev-api",
+  "hostname": "99e092f51010",
+  "pid": 1,
+  "localCount": 2,
+  "redisCount": 4,
+  "redisHost": "cs554-dev-redis",
+  "redisError": null,
+  "path": "/",
+  "timestamp": "2026-11-29T00:47:35.792Z"
+}
+
+$ docker exec cs554-dev-redis redis-cli GET requests
+4
+
+$ terraform plan -input=false -no-color -out=/tmp/tmp.wl4iTeRSIo/api-change.tfplan -var-file=environments/dev.tfvars.example -var=host_port=18084 -replace=docker_container.api
+module.redis.docker_volume.data: Refreshing state... [id=cs554-dev-redis-data]
+docker_image.api: Refreshing state... [id=sha256:ad84a4b4182b9233550542c02772e47f4388584e96f7e02f81ce412d3a1af7b2cs454-project3-api:1.0]
+module.redis.docker_image.redis: Refreshing state... [id=sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952redis:7.4.2-alpine]
+docker_network.private: Refreshing state... [id=450a99e53c5498b58755d919550ac50bc94f086a82182b18042777e74cf2e856]
+module.redis.docker_container.redis: Refreshing state... [id=487633e26d26c025b6012d39b298fe335d395e6684eb23812488709e0494ce90]
+docker_container.api: Refreshing state... [id=99e092f51010247077982c475b0a57021b4e6e5d5049a63cfeefffdbba2586ba]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+-/+ destroy and then create replacement
+
+Terraform will perform the following actions:
+
+  # docker_container.api will be replaced, as requested
+-/+ resource "docker_container" "api" {
+      + bridge                                      = (known after apply)
+      ~ command                                     = [
+          - "node",
+          - "app.js",
+        ] -> (known after apply)
+      + container_logs                              = (known after apply)
+      - cpu_shares                                  = 0 -> null
+      - device_cgroup_rules                         = [] -> null
+      - dns                                         = [] -> null
+      - dns_opts                                    = [] -> null
+      - dns_search                                  = [] -> null
+      ~ entrypoint                                  = [
+          - "docker-entrypoint.sh",
+        ] -> (known after apply)
+      + exit_code                                   = (known after apply)
+      - group_add                                   = [] -> null
+      ~ hostname                                    = "99e092f51010" -> (known after apply)
+      ~ id                                          = "99e092f51010247077982c475b0a57021b4e6e5d5049a63cfeefffdbba2586ba" -> (known after apply)
+      ~ init                                        = false -> (known after apply)
+      ~ ipc_mode                                    = "private" -> (known after apply)
+      ~ log_driver                                  = "json-file" -> (known after apply)
+      - log_opts                                    = {} -> null
+      - max_retry_count                             = 0 -> null
+      - memory                                      = 0 -> null
+      - memory_swap                                 = 0 -> null
+        name                                        = "cs554-dev-api"
+      ~ network_data                                = [
+          - {
+              - gateway                   = "10.0.7.1"
+              - global_ipv6_prefix_length = 0
+              - ip_address                = "10.0.7.3"
+              - ip_prefix_length          = 24
+              - mac_address               = "ee:ac:d1:23:46:2c"
+              - network_name              = "cs554-dev-private"
+                # (2 unchanged attributes hidden)
+            },
+        ] -> (known after apply)
+      ~ platform                                    = "linux" -> (known after apply)
+      - privileged                                  = false -> null
+      - publish_all_ports                           = false -> null
+      ~ runtime                                     = "runc" -> (known after apply)
+      ~ security_opts                               = [] -> (known after apply)
+      ~ shm_size                                    = 64 -> (known after apply)
+      + stop_signal                                 = (known after apply)
+      ~ stop_timeout                                = 0 -> (known after apply)
+      - storage_opts                                = {} -> null
+      - sysctls                                     = {} -> null
+      - tmpfs                                       = {} -> null
+      - working_dir                                 = "/app" -> null
+        # (21 unchanged attributes hidden)
+
+      ~ healthcheck (known after apply)
+
+      ~ labels (known after apply)
+
+      - networks_advanced {
+          - aliases        = [] -> null
+          - driver_opts    = [] -> null
+          - gw_priority    = 0 -> null
+          - link_local_ips = [] -> null
+          - name           = "cs554-dev-private" -> null
+            # (3 unchanged attributes hidden)
+        }
+      + networks_advanced {
+          + aliases        = []
+          + driver_opts    = []
+          + link_local_ips = []
+          + name           = "cs554-dev-private"
+            # (3 unchanged attributes hidden)
+        }
+
+        # (1 unchanged block hidden)
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+Observed resource changes: {'docker_container.api': ['delete', 'create']}
+
+$ terraform apply -input=false -no-color /tmp/tmp.wl4iTeRSIo/api-change.tfplan
+docker_container.api: Destroying... [id=99e092f51010247077982c475b0a57021b4e6e5d5049a63cfeefffdbba2586ba]
+docker_container.api: Destruction complete after 0s
+docker_container.api: Creating...
+docker_container.api: Creation complete after 1s [id=b4adf54b489dbb5efd5ede7b8cd2b751fd6de5018edf42c135939c90fcd6d463]
+
+Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+
+Outputs:
+
+api_container = "cs554-dev-api"
+api_url = "http://127.0.0.1:18084"
+redis_container = "cs554-dev-redis"
+redis_volume = "cs554-dev-redis-data"
+
+$ curl --fail --silent --show-error --noproxy \* --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 --output /tmp/tmp.wl4iTeRSIo/after-replace.json http://127.0.0.1:18084/
+{
+  "service": "cs554-dev-api",
+  "hostname": "b4adf54b489d",
+  "pid": 1,
+  "localCount": 1,
+  "redisCount": 5,
+  "redisHost": "cs554-dev-redis",
+  "redisError": null,
+  "path": "/",
+  "timestamp": "2026-11-29T00:47:39.550Z"
+}
+
+$ docker exec cs554-dev-redis redis-cli GET requests
+5
+API container ID before and after
+99e092f51010247077982c475b0a57021b4e6e5d5049a63cfeefffdbba2586ba
+b4adf54b489dbb5efd5ede7b8cd2b751fd6de5018edf42c135939c90fcd6d463
+Redis container ID before and after
+487633e26d26c025b6012d39b298fe335d395e6684eb23812488709e0494ce90
+487633e26d26c025b6012d39b298fe335d395e6684eb23812488709e0494ce90
+Redis volume creation and name before and after
+2026-11-29T00:47:20Z cs554-dev-redis-data
+2026-11-29T00:47:20Z cs554-dev-redis-data
+
+$ python3 - /tmp/tmp.wl4iTeRSIo/before-replace.json /tmp/tmp.wl4iTeRSIo/after-replace.json replacement
+Counter and container assertions passed.
