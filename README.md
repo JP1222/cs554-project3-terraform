@@ -49,11 +49,10 @@ From the project root, run the complete demonstration:
 ./scripts/verify.sh
 ```
 
-It initializes Terraform, runs dev, changes its port, replaces the API,
-induces and corrects drift, and destroys dev before running and destroying test.
-Each stage records commands and actual output in `evidence/`. It checks that
-the named project resources and workspace state are empty before provisioning.
-Retain the generated `.terraform.lock.hcl` when preparing the submission.
+The script sets up dev, changes its port, and replaces the API to check
+that the Redis count survives. It also checks what happens when the dev API
+is deleted outside Terraform. It tears down dev before running test. The
+commands and their output go in `evidence/`.
 
 For a manual walkthrough, run the following in Bash. The provider and Docker
 CLI use the same Unix socket. If `DOCKER_HOST` is already set, it must identify
@@ -72,7 +71,8 @@ terraform workspace select dev || terraform workspace new dev
 terraform plan -var-file=environments/dev.tfvars.example -out=dev.tfplan
 terraform apply dev.tfplan
 terraform state list
-curl --fail --silent --show-error "$(terraform output -raw api_url)/"
+curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-connrefused \
+  "$(terraform output -raw api_url)/"
 curl --fail --silent --show-error "$(terraform output -raw api_url)/"
 docker exec "$(terraform output -raw redis_container)" redis-cli GET requests
 ```
@@ -103,11 +103,13 @@ local image tag, and `terraform output -raw api_url` prints the active URL.
 changed=(-var-file=environments/dev.tfvars.example -var=host_port=18084)
 terraform plan -no-color "${changed[@]}" -out=port.tfplan
 terraform apply port.tfplan
-curl --fail --silent --show-error "$(terraform output -raw api_url)/"
+curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-connrefused \
+  "$(terraform output -raw api_url)/"
 
 terraform plan "${changed[@]}" -replace=docker_container.api -out=replace.tfplan
 terraform apply replace.tfplan
-curl --fail --silent --show-error "$(terraform output -raw api_url)/"
+curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-connrefused \
+  "$(terraform output -raw api_url)/"
 ```
 
 Docker sets the port mapping when it creates a container. Changing the port
@@ -169,7 +171,8 @@ terraform state list
 terraform workspace select test || terraform workspace new test
 terraform plan -var-file=environments/test.tfvars.example -out=test.tfplan
 terraform apply test.tfplan
-curl --fail --silent --show-error "$(terraform output -raw api_url)/"
+curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-connrefused \
+  "$(terraform output -raw api_url)/"
 terraform destroy -var-file=environments/test.tfvars.example
 terraform state list
 terraform workspace select default
