@@ -2,16 +2,16 @@
 
 Jiapeng Chen · CS 554 Cloud Computing · Fall 2026
 
-Terraform runs the course's existing HTTP API and Redis on one Docker host.
-The HTTP API publishes only a loopback port. Redis uses a private network
-address and a named volume. See the [architecture diagram](docs/architecture.md)
+This project runs the Exercise 03 API and Redis on the same Docker host.
+Docker publishes the API on localhost. Redis stays on the Docker network and
+stores its data in a named volume. See the [architecture diagram](docs/architecture.md)
 and the [evidence index](evidence/README.md).
 
 ## Results from the Oracle run
 
-The verification ran on an Ubuntu 24.04 ARM64 VM in Oracle Cloud. Terraform and
-Docker both ran on that VM. The tools were Terraform 1.10.5, Docker CLI and
-Engine 29.1.2, Docker provider 4.6.0, curl 8.5.0, and Python 3.12.3.
+Terraform and Docker ran on the same Ubuntu 24.04 ARM64 VM in Oracle Cloud.
+The versions used were Terraform 1.10.5, Docker CLI and Engine 29.1.2, Docker
+provider 4.6.0, curl 8.5.0, and Python 3.12.3.
 
 | Check | Result |
 | --- | --- |
@@ -110,13 +110,12 @@ terraform apply replace.tfplan
 curl --fail --silent --show-error "$(terraform output -raw api_url)/"
 ```
 
-Docker establishes published ports at container creation, so the expected port
-plan replaces just the API container. An explicit `-replace` then demonstrates
-the same API lifecycle while keeping the port fixed. The script checks that
-the API container ID changes, the API's in-memory `localCount` restarts at 1,
-and the next `redisCount` equals the previous count plus one. The unchanged
-Redis container ID and volume creation timestamp show that the datastore and
-its mount survived.
+Docker sets the port mapping when it creates a container. Changing the port
+from 18083 to 18084 therefore recreated the API container. The next test used
+`-replace` to recreate the API again on the same port. The API got a new
+container ID and its in-memory `localCount` went back to 1. The next request
+took `redisCount` from 4 to 5. The Redis container ID and the volume creation
+timestamp stayed the same.
 
 To test **Redis-container durability**, record `redis-cli GET requests` and
 confirm the append-only file is up to date. Replace
@@ -139,24 +138,23 @@ A provisioned workspace owns:
 - `module.redis.docker_volume.data`
 - `module.redis.docker_container.redis`
 
-The drift experiment removes only the disposable dev API with
-`docker rm -f cs554-dev-api`. Its Terraform state entry is still present
-until Terraform reconciles it. The expected normal plan refreshes Docker,
-finds the missing object, and proposes one API creation. Applying that plan
-restores the endpoint. The script compares the observed change set against
-that expectation, checks that Redis kept its container ID, and runs a final
-no-change plan. If a manual modification is intentional, review and change the
-configuration so the next plan reflects the new desired behavior.
+For the drift test, `docker rm -f cs554-dev-api` removed the dev API.
+The API stopped responding, but `terraform state list` still showed it.
+The expected result was one new API container, and the plan showed
+exactly one resource to add. Applying it brought the endpoint back. Redis
+kept the same container ID, and the next plan showed no changes. For an
+intentional change, update the Terraform configuration so it describes
+what should be there.
 
-Local workspaces maintain separate state for dev and test. Select the matching
-workspace and variable file before every operation. Workspaces share one
-Docker daemon, so unique resource names and host ports still matter. State,
-binary plans, and container environments can expose secrets even when an
-output is marked sensitive. Keep those files private, never commit real
-credentials, and use a secret manager with narrowly scoped permissions for
-production. A team using shared infrastructure should use a backend with
-locking, encryption, and access controls, review plans, and serialize applies
-against an environment. This local exercise uses no remote backend.
+Dev and test have separate state files. They use the same Docker daemon,
+so they also need different resource names and ports. Use the variable file
+that matches the selected workspace.
+
+State, saved plans, and container environment variables can contain passwords
+or tokens. This project uses sample data and keeps state and plans out of Git.
+If a team shared this setup, a backend with locking and restricted access
+would let teammates use the same state and avoid applying changes at the
+same time.
 
 ## Teardown and test profile
 
@@ -193,11 +191,10 @@ tearing it down with `docker compose down`. Its project naming keeps each
 application's resources grouped, and named volumes remain until explicitly
 removed with `down -v` or another volume removal command.
 
-Terraform links Docker resource identities to state addresses and previews
-the changes it proposes before applying them. That makes replacement and
-drift visible and supports the same plan/apply workflow across different
-providers. Terraform destroy removes the Redis volume in this project
-because the volume is an explicit resource in the managed configuration.
+Terraform keeps a record of the Docker resources it manages. In this
+project, that let `terraform plan` identify the missing API container and
+show what would be recreated before applying the change. `terraform destroy`
+also removes the Redis volume because the volume is part of the configuration.
 
 ## Corresponding cloud services
 
@@ -208,9 +205,9 @@ because the volume is an explicit resource in the managed configuration.
 | Persistent Redis data | Amazon EFS volume mounted at `/data` | Azure Files volume mounted at `/data` |
 | Client-facing HTTP endpoint | Application Load Balancer routes to the API service | Container Apps external HTTPS ingress routes to the API |
 
-These are conceptual mappings for a single Redis replica. Production
-deployments would need to account for security, backups, availability, and
-storage behavior, including Redis AOF requirements. [AWS ECS load balancing](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-load-balancing.html) ·
+These examples use one Redis instance. In either setup, the API would receive
+client requests, while Redis would stay on the private network and write its
+append-only data to the volume mounted at `/data`. [AWS ECS load balancing](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-load-balancing.html) ·
 [AWS ECS storage](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/efs-volumes.html) ·
 [Azure Container Apps ingress](https://learn.microsoft.com/azure/container-apps/ingress-overview) ·
 [Azure Container Apps storage](https://learn.microsoft.com/azure/container-apps/storage-mounts)
